@@ -1,0 +1,194 @@
+// ============================================================
+// Py — Workflow Builder · Prisma Schema
+// Database: PostgreSQL (Neon)
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────
+// User (synced from Clerk via webhook)
+// ─────────────────────────────────────────────
+model User {
+  id        String   @id @default(cuid())
+  clerkId   String   @unique
+  email     String   @unique
+  name      String?
+  avatarUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  workflows Workflow[]
+
+  @@map("users")
+}
+
+// ─────────────────────────────────────────────
+// Workflow — a named DAG owned by a User
+// ─────────────────────────────────────────────
+model Workflow {
+  id          String         @id @default(cuid())
+  name        String
+  description String?
+  status      WorkflowStatus @default(DRAFT)
+  isTemplate  Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  ownerId String
+  owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  nodes Node[]
+  edges Edge[]
+  runs  WorkflowRun[]
+
+  @@index([ownerId])
+  @@map("workflows")
+}
+
+enum WorkflowStatus {
+  DRAFT
+  RUNNING
+  COMPLETED
+  FAILED
+  PARTIAL
+}
+
+// ─────────────────────────────────────────────
+// Node — a single node in the DAG
+// ─────────────────────────────────────────────
+model Node {
+  id          String   @id @default(cuid())
+  type        NodeType
+  label       String
+  positionX   Float    @default(0)
+  positionY   Float    @default(0)
+  // JSON blob: stores all node-specific config
+  // RequestInputs: { fields: [{id, type, label, value}] }
+  // CropImage:     { x, y, width, height }
+  // Gemini:        { systemPrompt, model }
+  // Response:      {}
+  data        Json     @default("{}")
+  isDeletable Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workflowId String
+  workflow   Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  // Edges where this node is the source
+  outgoingEdges Edge[] @relation("SourceNode")
+  // Edges where this node is the target
+  incomingEdges Edge[] @relation("TargetNode")
+
+  nodeRuns NodeRun[]
+
+  @@index([workflowId])
+  @@map("nodes")
+}
+
+enum NodeType {
+  REQUEST_INPUTS
+  CROP_IMAGE
+  GEMINI
+  RESPONSE
+}
+
+// ─────────────────────────────────────────────
+// Edge — a directed connection between two nodes
+// ─────────────────────────────────────────────
+model Edge {
+  id           String  @id @default(cuid())
+  // React Flow edge ID (for client sync)
+  rfId         String  @unique
+  // Which output handle on the source node (e.g. "text_field_0", "image_field_1")
+  sourceHandle String?
+  // Which input handle on the target node (e.g. "prompt", "image", "result")
+  targetHandle String?
+
+  workflowId String
+  workflow   Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  sourceNodeId String
+  sourceNode   Node   @relation("SourceNode", fields: [sourceNodeId], references: [id], onDelete: Cascade)
+
+  targetNodeId String
+  targetNode   Node   @relation("TargetNode", fields: [targetNodeId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([workflowId])
+  @@index([sourceNodeId])
+  @@index([targetNodeId])
+  @@map("edges")
+}
+
+// ─────────────────────────────────────────────
+// WorkflowRun — one full execution of a Workflow
+// ─────────────────────────────────────────────
+model WorkflowRun {
+  id           String    @id @default(cuid())
+  status       RunStatus @default(PENDING)
+  // JSON: inputs supplied by the user at run time (overrides stored defaults)
+  inputs       Json      @default("{}")
+  // JSON: final merged outputs collected at the Response node
+  outputs      Json      @default("{}")
+  // Trigger.dev batch/run ID for correlation
+  triggerRunId String?
+  startedAt    DateTime?
+  finishedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  workflowId String
+  workflow   Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  nodeRuns NodeRun[]
+
+  @@index([workflowId])
+  @@map("workflow_runs")
+}
+
+// ─────────────────────────────────────────────
+// NodeRun — execution record for a single node within a WorkflowRun
+// ─────────────────────────────────────────────
+model NodeRun {
+  id            String    @id @default(cuid())
+  status        RunStatus @default(PENDING)
+  // JSON: resolved inputs consumed by this node
+  inputs        Json      @default("{}")
+  // JSON: output produced (e.g. { croppedUrl } or { text })
+  output        Json      @default("{}")
+  // Error message if status = FAILED
+  errorMessage  String?
+  // Trigger.dev task run ID for this specific node
+  triggerTaskId String?
+  startedAt     DateTime?
+  finishedAt    DateTime?
+  // Computed duration in milliseconds (null until finished)
+  durationMs    Int?
+  createdAt     DateTime  @default(now())
+
+  workflowRunId String
+  workflowRun   WorkflowRun @relation(fields: [workflowRunId], references: [id], onDelete: Cascade)
+
+  nodeId String
+  node   Node   @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+
+  @@index([workflowRunId])
+  @@index([nodeId])
+  @@map("node_runs")
+}
+
+enum RunStatus {
+  PENDING
+  RUNNING
+  SUCCESS
+  FAILED
+  SKIPPED
+}
