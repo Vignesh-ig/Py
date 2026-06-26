@@ -19,6 +19,7 @@ import {
   CheckCheck,
 } from 'lucide-react'
 import Link from 'next/link'
+import { UserButton } from '@clerk/nextjs'
 import type { Node, Edge } from 'reactflow'
 
 interface Props {
@@ -67,7 +68,14 @@ function CanvasHeader({ workflowId, workflowName }: { workflowId: string; workfl
         useFlowStore.getState().setLastSavedAt(new Date())
         setSavedFlash(true)
         setTimeout(() => setSavedFlash(false), 2000)
+      } else {
+        const errText = await res.text()
+        console.error('Save failed:', errText)
+        alert('Failed to save workflow. See console for details.')
       }
+    } catch (err) {
+      console.error('Save exception:', err)
+      alert('Exception while saving: ' + String(err))
     } finally {
       useFlowStore.getState().setIsSaving(false)
     }
@@ -250,14 +258,14 @@ function CanvasHeader({ workflowId, workflowName }: { workflowId: string; workfl
               <Redo2 className="w-4 h-4" />
             </button>
             <button onClick={handleExport} className="p-1.5 rounded-full hover:bg-gray-100 text-gray-500" title="Export JSON">
-              <Download className="w-4 h-4" />
+              <Upload className="w-4 h-4" />
             </button>
             <button
               onClick={() => fileInputRef.current?.click()}
               className="p-1.5 rounded-full hover:bg-gray-100 text-gray-500"
               title="Import JSON"
             >
-              <Upload className="w-4 h-4" />
+              <Download className="w-4 h-4" />
             </button>
             <input ref={fileInputRef} type="file" accept=".json" className="hidden" onChange={handleImport} />
           </div>
@@ -342,6 +350,10 @@ function CanvasHeader({ workflowId, workflowName }: { workflowId: string; workfl
           >
             <Clock className="w-4 h-4" />
           </button>
+          
+          <div className="flex items-center justify-center w-10 h-10 border border-gray-200 bg-white rounded-full shadow-sm pointer-events-auto">
+            <UserButton />
+          </div>
         </div>
       </div>
     </>

@@ -52,7 +52,7 @@ export function ResponseNode({ id }: { id: string }) {
               ) : runOutput?.result ? (
                 (Array.isArray(runOutput.result) ? runOutput.result : [runOutput.result]).map((resItem, i) => (
                   <div key={i} className="w-full">
-                    {typeof resItem === 'string' && resItem.startsWith('data:image') ? (
+                    {typeof resItem === 'string' && (resItem.startsWith('data:image') || resItem.match(/\.(jpeg|jpg|gif|png|webp)(\?.*)?$/i) || resItem.includes('transloadit.com')) ? (
                       <img src={resItem} alt={`Output ${i}`} className="w-full h-auto rounded shadow-sm border border-gray-100" />
                     ) : typeof resItem === 'string' ? (
                       <div className="text-left text-gray-700 prose prose-sm max-w-none text-xs bg-white p-3 rounded border border-gray-100 shadow-sm overflow-x-auto">

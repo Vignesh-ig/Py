@@ -243,11 +243,49 @@ export async function executeWorkflow(payload: {
 
     const node = nodesToRun.find((n) => n.id === nodeId)
     if (!node) {
-      // Node not in target set (or doesn't exist), just return empty output
-      return Promise.resolve({})
+      // Node not in target set (or doesn't exist)
+      const fetchSkippedNode = async (): Promise<Record<string, unknown>> => {
+        const latestNodeRun = await prisma.nodeRun.findFirst({
+          where: {
+            workflowRun: { workflowId: workflowId }, // Use workflowId to get from current workflow
+            nodeId: nodeId,
+            status: 'SUCCESS'
+          },
+          orderBy: {
+            createdAt: 'desc'
+          }
+        })
+
+        if (latestNodeRun && latestNodeRun.output) {
+          const output = latestNodeRun.output as Record<string, unknown>
+          nodeOutputs.set(nodeId, output)
+          return output
+        }
+
+        const deps = incomingEdges.get(nodeId) ?? []
+        await Promise.all(
+          deps.map(async (depEdge) => {
+            const sourceId = getEdgeSource(depEdge)
+            try {
+              await getOrStartNode(sourceId)
+            } catch (error) {
+              console.warn(`[executeWorkflow] Could not resolve dependency ${sourceId} for node ${nodeId}`)
+            }
+          })
+        )
+
+        console.warn(`[executeWorkflow] No successful run found for node ${nodeId}`)
+        nodeOutputs.set(nodeId, {})
+        return {}
+      }
+
+      const promise = fetchSkippedNode()
+      nodePromises.set(nodeId, promise)
+      return promise
     }
 
     const executeNode = async (): Promise<Record<string, unknown>> => {
+
       const deps = incomingEdges.get(node.id) ?? []
       await Promise.all(
         deps.map(async (depEdge) => {
@@ -321,27 +359,22 @@ export async function executeWorkflow(payload: {
             where: { id: nodeRun.id },
             data: { status: 'RUNNING', startedAt: new Date() },
           })
-          const collected: Record<string, unknown> = {}
+          const collected: unknown[] = []
           for (const depEdge of deps) {
             const sourceId = getEdgeSource(depEdge)
             const sourceOutput = nodeOutputs.get(sourceId) ?? {}
-            const handle = depEdge.targetHandle ?? 'result'
             const val = resolveValueFromOutput(sourceOutput, depEdge.sourceHandle)
-            if (val !== undefined) collected[handle] = val
+            if (val !== undefined) collected.push(val)
           }
           result = {
-            result:
-              collected.result ??
-              collected.response ??
-              collected['output-image'] ??
-              collected,
+            result: collected.length === 1 ? collected[0] : collected,
           }
           await prisma.nodeRun.update({
             where: { id: nodeRun.id },
             data: {
               status: 'SUCCESS',
               output: result as Prisma.InputJsonValue,
-              inputs: collected as Prisma.InputJsonValue,
+              inputs: { items: collected } as Prisma.InputJsonValue,
               finishedAt: new Date(),
               durationMs: 10,
             },

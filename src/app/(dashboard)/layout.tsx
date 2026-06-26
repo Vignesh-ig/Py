@@ -1,4 +1,5 @@
 import { requireUser } from '@/lib/auth'
+import { UserButton } from '@clerk/nextjs'
 
 export default async function DashboardLayout({
   children,
@@ -17,7 +18,9 @@ export default async function DashboardLayout({
           </div>
           <span className="font-semibold text-lg">Dashboard</span>
         </div>
-        {/* User profile dropdown would go here */}
+        <div className="flex items-center gap-4">
+          <UserButton />
+        </div>
       </header>
       <main className="mx-auto max-w-7xl px-6 py-8">
         {children}
