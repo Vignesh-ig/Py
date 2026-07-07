@@ -109,19 +109,19 @@ export function HistorySidebar({ workflowId }: { workflowId: string }) {
   if (!isHistoryOpen) return null
 
   return (
-    <div className="w-80 border-l border-gray-200 bg-white shrink-0 flex flex-col absolute right-0 top-0 bottom-0 z-20 shadow-xl animate-in slide-in-from-right duration-200">
+    <div className="w-80 border-l border-gray-100 bg-white/98 shrink-0 flex flex-col absolute right-0 top-0 bottom-0 z-20 shadow-[−4px_0_24px_rgba(0,0,0,0.06)] animate-in slide-in-from-right duration-200">
       {/* Header */}
-      <div className="px-4 py-3.5 border-b border-gray-100 flex items-center justify-between bg-white">
+      <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Clock className="w-4 h-4 text-gray-400" />
+          <Clock className="w-3.5 h-3.5 text-gray-400" />
           <h2 className="font-semibold text-gray-900 text-sm">Run History</h2>
           {currentRunId && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-600 border border-blue-200 animate-pulse">
+            <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-violet-100 text-violet-600 border border-violet-200 font-semibold tracking-wide animate-pulse">
               LIVE
             </span>
           )}
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
           <button
             onClick={() => fetchRuns()}
             className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
@@ -133,10 +133,11 @@ export function HistorySidebar({ workflowId }: { workflowId: string }) {
             onClick={() => setIsHistoryOpen(false)}
             className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
           >
-            <X className="w-4 h-4" />
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
+
 
       {/* Body */}
       <div className="flex-1 overflow-y-auto p-3 space-y-2">

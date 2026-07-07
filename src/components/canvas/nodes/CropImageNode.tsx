@@ -25,26 +25,29 @@ export function CropImageNode({ id, data }: { id: string; data: Record<string, u
   const renderField = (label: string, idStr: string, defaultVal: string) => {
     const connected = isConnected(idStr)
     return (
-      <div className="relative mb-2 flex items-center justify-between">
+      <div className="relative mb-2.5 flex items-center justify-between group">
         <Handle
           type="target"
           position={Position.Left}
           id={idStr}
-          style={{ top: '50%', left: '-20px', background: '#9ca3af', border: '2px solid white', width: '12px', height: '12px' }}
+          className="react-flow__handle opacity-0 group-hover:opacity-100 transition-opacity"
         />
         <div className="flex items-center gap-1.5">
-          <div className="w-2 h-2 rounded-full bg-[#9ca3af]" />
-          <span className="text-xs font-medium text-gray-700">{label}</span>
+          <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground" />
+          <span className="text-xs font-medium text-foreground">{label}</span>
         </div>
-        <input
-          type="number"
-          min="0"
-          max="100"
-          className="w-16 bg-[#f8f9fa] border border-gray-100 rounded-lg px-2 py-1 text-xs text-right text-gray-700 focus:outline-none focus:border-indigo-400 disabled:opacity-50 nodrag cursor-text"
-          value={String(data[idStr] ?? defaultVal)}
-          onChange={(e) => updateField(idStr, e.target.value)}
-          disabled={connected || isRunning}
-        />
+        <div className="flex items-center bg-secondary/50 border border-border/50 rounded-lg px-2 py-1 focus-within:border-primary/50 focus-within:ring-1 focus-within:ring-primary/20 transition-all">
+          <input
+            type="number"
+            min="0"
+            max="100"
+            className="w-10 bg-transparent text-xs text-right text-foreground focus:outline-none disabled:opacity-50 nodrag cursor-text placeholder:text-muted-foreground"
+            value={String(data[idStr] ?? defaultVal)}
+            onChange={(e) => updateField(idStr, e.target.value)}
+            disabled={connected || isRunning}
+          />
+          <span className="text-xs text-muted-foreground ml-1">%</span>
+        </div>
       </div>
     )
   }
@@ -53,38 +56,38 @@ export function CropImageNode({ id, data }: { id: string; data: Record<string, u
 
   const wrapperClass =
     status === 'SUCCESS'
-      ? 'border-green-400'
+      ? 'border-green-500/50 shadow-[0_0_15px_rgba(34,197,94,0.2)]'
       : status === 'FAILED'
-        ? 'border-red-400'
+        ? 'border-red-500/50 shadow-[0_0_15px_rgba(239,68,68,0.2)]'
         : status === 'RUNNING'
           ? 'node-running'
           : status === 'PENDING'
-            ? 'border-yellow-400'
-            : 'border-gray-100'
+            ? 'border-yellow-500/50 shadow-[0_0_15px_rgba(234,179,8,0.2)]'
+            : 'border-border'
 
   return (
-    <div className={`relative w-[280px] rounded-[16px] bg-white shadow-[0_4px_24px_rgba(0,0,0,0.06)] overflow-hidden border-2 transition-all duration-300 ${wrapperClass}`}>
+    <div className={`relative w-[280px] rounded-2xl bg-card shadow-2xl overflow-hidden border transition-all duration-300 ${wrapperClass}`}>
       {/* Header */}
-      <div className="px-5 py-4 flex justify-between items-center bg-white border-b border-gray-50 relative z-10">
+      <div className="px-5 py-3.5 flex justify-between items-center bg-secondary/50 border-b border-border relative z-10">
         <div className="flex items-center gap-2">
           <Crop className="w-4 h-4 text-emerald-400" />
-          <span className="font-semibold text-gray-900 text-sm">Crop Image</span>
-          <div className="w-3 h-3 rounded-full border border-gray-300 text-[8px] flex items-center justify-center text-gray-400 ml-1">i</div>
+          <span className="font-semibold text-foreground text-sm tracking-tight">Crop Image</span>
+          <div className="w-3.5 h-3.5 rounded-full border border-border bg-secondary flex items-center justify-center text-muted-foreground ml-1 text-[9px] font-bold">i</div>
         </div>
         <div className="flex items-center gap-2">
-          {status === 'RUNNING' && <Loader2 className="w-4 h-4 text-blue-500 animate-spin" />}
+          {status === 'RUNNING' && <Loader2 className="w-4 h-4 text-primary animate-spin" />}
           {status === 'SUCCESS' && <CheckCircle2 className="w-4 h-4 text-green-500" />}
           {status === 'FAILED' && <XCircle className="w-4 h-4 text-red-500" />}
           {(!status || status === 'PENDING') && (
             <button
               onClick={handleRun}
-              className="flex items-center gap-1 bg-green-50 hover:bg-green-100 text-green-600 px-2.5 py-1 rounded-md text-xs font-medium transition-colors border border-green-200"
+              className="flex items-center gap-1.5 bg-primary/10 hover:bg-primary/20 text-primary px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors border border-primary/20"
             >
               <Play className="w-3 h-3 fill-current" />
               Run
             </button>
           )}
-          <button className="text-gray-400 hover:text-gray-600 transition-colors p-1">
+          <button className="text-muted-foreground hover:text-foreground transition-colors p-1">
             <MoreHorizontal className="w-4 h-4" />
           </button>
         </div>
@@ -97,18 +100,18 @@ export function CropImageNode({ id, data }: { id: string; data: Record<string, u
             type="target"
             position={Position.Left}
             id="input-image"
-            style={{ top: '50%', left: '-20px', background: '#3b82f6', border: '2px solid white', width: '12px', height: '12px' }}
+            className="react-flow__handle"
           />
           <div className="flex items-center gap-1.5">
-            <div className="w-2 h-2 rounded-full bg-[#3b82f6]" />
-            <div className="text-xs font-medium text-gray-700">Input Image</div>
+            <div className="w-2 h-2 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.6)]" />
+            <div className="text-xs font-semibold text-foreground">Input Image</div>
           </div>
-          <div className="text-[10px] text-gray-400">URL (req)</div>
+          <div className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">URL (req)</div>
         </div>
 
         {/* Input Image Display */}
         {!!(runInputs?.['input-image'] || runInputs?.imageUrl || runInputs?.image) && (
-          <div className="w-full rounded-lg overflow-hidden border border-gray-100 mb-4 bg-black flex items-center justify-center min-h-[40px]">
+          <div className="w-full rounded-xl overflow-hidden border border-border mb-4 bg-black/50 flex items-center justify-center min-h-[40px]">
             <img
               src={String(runInputs?.['input-image'] || runInputs?.imageUrl || runInputs?.image)}
               alt="Input image"
@@ -122,26 +125,26 @@ export function CropImageNode({ id, data }: { id: string; data: Record<string, u
         {renderField('Width (%)', 'width', '100')}
         {renderField('Height (%)', 'height', '100')}
 
-        <div className="h-px bg-gray-100 my-4" />
+        <div className="h-px bg-border/50 my-4" />
 
         {/* Output Image */}
         <div className="relative">
-          <div className="flex items-center justify-between mb-2">
-            <div className="text-xs font-medium text-gray-700">Output Image</div>
+          <div className="flex items-center justify-between mb-3">
+            <div className="text-xs font-semibold text-foreground">Output Image</div>
             <div className="flex items-center gap-1.5">
-              <div className="text-[10px] text-gray-400">Output URL</div>
-              <div className="w-2 h-2 rounded-full bg-[#10b981]" />
+              <div className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">Output URL</div>
+              <div className="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]" />
             </div>
           </div>
 
           {/* Cropped image preview after success */}
           {isRunning ? (
-            <div className="w-full h-16 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center gap-2">
-              <Loader2 className="w-4 h-4 text-blue-400 animate-spin" />
-              <span className="text-xs text-blue-400">Cropping…</span>
+            <div className="w-full h-16 rounded-xl bg-primary/5 border border-primary/20 flex items-center justify-center gap-2">
+              <Loader2 className="w-4 h-4 text-primary animate-spin" />
+              <span className="text-xs font-medium text-primary">Cropping…</span>
             </div>
           ) : croppedUrl ? (
-            <div className="w-full rounded-lg overflow-hidden border border-gray-100">
+            <div className="w-full rounded-xl overflow-hidden border border-border bg-black/50">
               <img
                 src={croppedUrl}
                 alt="Cropped output"
@@ -149,8 +152,8 @@ export function CropImageNode({ id, data }: { id: string; data: Record<string, u
               />
             </div>
           ) : status === 'FAILED' ? (
-            <div className="w-full h-12 rounded-lg bg-red-50 border border-red-100 flex items-center justify-center">
-              <span className="text-xs text-red-400">Crop failed</span>
+            <div className="w-full h-12 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center">
+              <span className="text-xs font-medium text-red-400">Crop failed</span>
             </div>
           ) : null}
 
@@ -158,7 +161,7 @@ export function CropImageNode({ id, data }: { id: string; data: Record<string, u
             type="source"
             position={Position.Right}
             id="output-image"
-            style={{ top: croppedUrl ? '50%' : '12px', right: '-20px', background: '#10b981', border: '2px solid white', width: '12px', height: '12px' }}
+            className="react-flow__handle"
           />
         </div>
       </div>

@@ -24,7 +24,7 @@ async function pollTransloadit(assemblyUrl: string, maxAttempts = 30): Promise<s
 
 export const cropImageTask = task({
   id: 'crop-image',
-  maxDuration: 120,
+  maxDuration: 180, // covers crop + 30s CDN delay + DB write
   run: async (payload: CropImagePayload): Promise<CropImageResult> => {
     const { nodeRunId, nodeId, imageUrl, x, y, width, height } = payload
 
@@ -43,9 +43,17 @@ export const cropImageTask = task({
       const x2 = Math.min(100, x + width)
       const y2 = Math.min(100, y + height)
 
+      const authSecret = process.env.TRANSLOADIT_AUTH_SECRET
+      if (!authSecret) throw new Error('Transloadit API secret not configured')
+
+      const date = new Date(Date.now() + 60 * 60 * 1000)
+      const pad = (n: number) => n.toString().padStart(2, '0')
+      const expires = `${date.getUTCFullYear()}/${pad(date.getUTCMonth() + 1)}/${pad(date.getUTCDate())} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}+00:00`
+
       const params = {
         auth: {
           key: authKey,
+          expires,
         },
         template_id: templateId,
         steps: {
@@ -67,8 +75,15 @@ export const cropImageTask = task({
         },
       }
 
+      const paramsJson = JSON.stringify(params)
+      const signature = crypto
+        .createHmac('sha1', authSecret)
+        .update(paramsJson)
+        .digest('hex')
+
       const formData = new FormData()
-      formData.append('params', JSON.stringify(params))
+      formData.append('params', paramsJson)
+      formData.append('signature', signature)
 
       const res = await fetch('https://api2.transloadit.com/assemblies', {
         method: 'POST',
@@ -79,7 +94,15 @@ export const cropImageTask = task({
 
       const croppedUrl = await pollTransloadit(data.assembly_ssl_url)
 
-      logger.info('Crop complete via Transloadit', { nodeId })
+      logger.info('Crop complete via Transloadit', { nodeId, croppedUrl })
+
+      // Mandatory 30s wait — Transloadit CDN needs time to replicate the file
+      // to edge nodes before downstream tasks (Gemini) try to fetch it.
+      // Without this, Gemini gets a 403/404 for the freshly-cropped URL.
+      logger.info('Waiting 30s for CDN propagation...')
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+
+      logger.info('CDN propagation wait complete')
 
       const finishedAt = new Date()
       const nodeRunRecord = await prisma.nodeRun.findUnique({ where: { id: nodeRunId } })

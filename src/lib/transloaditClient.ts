@@ -27,21 +27,41 @@ async function pollAssembly(assemblyUrl: string, maxAttempts = 30): Promise<stri
 }
 
 export async function uploadToTransloadit(file: File): Promise<string> {
+  console.log('[Transloadit] Step 1: Fetching signed params from /api/transloadit/sign...')
   const signRes = await fetch('/api/transloadit/sign')
-  if (!signRes.ok) throw new Error('Transloadit not configured')
+  console.log('[Transloadit] Sign response status:', signRes.status, signRes.statusText)
+
+  if (!signRes.ok) {
+    const errBody = await signRes.text().catch(() => '(no body)')
+    console.error('[Transloadit] Sign endpoint failed:', signRes.status, errBody)
+    throw new Error(`Transloadit sign failed (${signRes.status}): ${errBody}`)
+  }
+
   const { params, signature } = await signRes.json()
+  console.log('[Transloadit] Step 2: Got signature. Building FormData...')
+  console.log('[Transloadit] params:', params)
+  console.log('[Transloadit] signature:', signature)
 
   const formData = new FormData()
   formData.append('params', params)
   formData.append('signature', signature)
   formData.append('file', file)
 
+  console.log('[Transloadit] Step 3: POST to api2.transloadit.com/assemblies...', { fileName: file.name, fileSize: file.size, fileType: file.type })
   const res = await fetch('https://api2.transloadit.com/assemblies', {
     method: 'POST',
     body: formData,
   })
+  console.log('[Transloadit] Assembly response status:', res.status)
   const data = await res.json()
-  if (!data.assembly_ssl_url) throw new Error(data.error || 'Upload failed')
+  console.log('[Transloadit] Assembly response body:', data)
+
+  if (!data.assembly_ssl_url) {
+    console.error('[Transloadit] No assembly_ssl_url in response. Error:', data.error)
+    throw new Error(data.error || 'Upload failed — no assembly_ssl_url')
+  }
+
+  console.log('[Transloadit] Step 4: Polling assembly:', data.assembly_ssl_url)
   return pollAssembly(data.assembly_ssl_url)
 }
 

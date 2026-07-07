@@ -16,7 +16,9 @@ export async function GET() {
     return NextResponse.json({ error: 'Transloadit not configured' }, { status: 503 })
   }
 
-  const expires = new Date(Date.now() + 60 * 60 * 1000).toISOString()
+  const date = new Date(Date.now() + 60 * 60 * 1000)
+  const pad = (n: number) => n.toString().padStart(2, '0')
+  const expires = `${date.getUTCFullYear()}/${pad(date.getUTCMonth() + 1)}/${pad(date.getUTCDate())} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}+00:00`
   const params = {
     auth: {
       key: authKey,
@@ -36,7 +38,7 @@ export async function GET() {
 
   const paramsJson = JSON.stringify(params)
   const signature = crypto
-    .createHmac('sha384', authSecret)
+    .createHmac('sha1', authSecret)
     .update(paramsJson)
     .digest('hex')
 

@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import { ClerkProvider } from '@clerk/nextjs'
-import { dark } from '@clerk/themes'
 import { ClientLog } from '@/components/ClientLog'
 import './globals.css'
 
@@ -19,7 +18,7 @@ export default function RootLayout({
 }>) {
   return (
     <ClerkProvider>
-      <html lang="en" className="dark h-full antialiased">
+      <html lang="en" className="h-full antialiased">
         <body className={`${inter.className} min-h-full flex flex-col bg-background text-foreground overflow-hidden`}>
           <ClientLog />
           {children}

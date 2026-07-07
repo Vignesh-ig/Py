@@ -13,6 +13,8 @@ export function RequestInputsNode({ id, data }: { id: string; data: Record<strin
   const { upload, uploading } = useTransloaditUpload()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [activeField, setActiveField] = useState<{ id: string; type: string } | null>(null)
+  // Track per-field uploading/error state so multiple fields work independently
+  const [fieldState, setFieldState] = useState<Record<string, { uploading: boolean; error?: string; preview?: string }>>({})
 
   const fields = (data.fields as Array<{
     id: string
@@ -54,18 +56,26 @@ export function RequestInputsNode({ id, data }: { id: string; data: Record<strin
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file || !activeField) return
+    const fieldId = activeField.id
+    const uploadType = activeField.type.replace('_field', '') as 'image' | 'video' | 'audio'
+
+    // Show local blob preview immediately — no waiting for upload to finish
+    const localPreview = URL.createObjectURL(file)
+    setFieldState((s) => ({ ...s, [fieldId]: { uploading: true, preview: localPreview } }))
+
     try {
-      const uploadType = activeField.type.replace('_field', '') as 'image' | 'video' | 'audio'
-      const url = await upload(file, uploadType)
-      updateField(activeField.id, 'value', url)
-    } catch {
-      // fallback for demo without transloadit keys -> base64
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        updateField(activeField.id, 'value', reader.result as string)
-      }
-      reader.readAsDataURL(file)
+      const cdnUrl = await upload(file, uploadType)
+      // Store only the CDN URL — never the raw base64 blob
+      updateField(fieldId, 'value', cdnUrl)
+      setFieldState((s) => ({ ...s, [fieldId]: { uploading: false, preview: cdnUrl } }))
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Upload failed'
+      // Revoke the local blob and surface the error — do NOT fall back to base64
+      URL.revokeObjectURL(localPreview)
+      setFieldState((s) => ({ ...s, [fieldId]: { uploading: false, error: msg } }))
+      console.error('[RequestInputsNode] Transloadit upload failed:', msg)
     }
+
     e.target.value = ''
     setActiveField(null)
   }
@@ -139,10 +149,20 @@ export function RequestInputsNode({ id, data }: { id: string; data: Record<strin
             ) : (
               <div
                 className="w-full h-20 border border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center bg-white overflow-hidden relative cursor-pointer hover:border-indigo-400 transition-colors mt-2"
-                onClick={() => handleFilePick(field.id, field.type)}
+                onClick={() => !fieldState[field.id]?.uploading && handleFilePick(field.id, field.type)}
               >
-                {uploading && activeField?.id === field.id ? (
-                  <span className="text-[10px] text-indigo-500 animate-pulse">Uploading...</span>
+                {fieldState[field.id]?.uploading ? (
+                  <>
+                    {fieldState[field.id]?.preview && field.type === 'image_field' && (
+                      <img src={fieldState[field.id].preview} alt="Preview" className="absolute inset-0 object-cover w-full h-full opacity-40" />
+                    )}
+                    <span className="text-[10px] text-indigo-500 animate-pulse z-10">Uploading to CDN...</span>
+                  </>
+                ) : fieldState[field.id]?.error ? (
+                  <>
+                    <span className="text-[10px] text-red-500 text-center px-2">{fieldState[field.id].error}</span>
+                    <span className="text-[9px] text-gray-400 mt-1">Tap to retry</span>
+                  </>
                 ) : field.value ? (
                   field.type === 'video_field' ? (
                     <video src={field.value} className="object-cover w-full h-full" controls />

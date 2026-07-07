@@ -106,7 +106,7 @@ enum NodeType {
 model Edge {
   id           String  @id @default(cuid())
   // React Flow edge ID (for client sync)
-  rfId         String  @unique
+  rfId         String
   // Which output handle on the source node (e.g. "text_field_0", "image_field_1")
   sourceHandle String?
   // Which input handle on the target node (e.g. "prompt", "image", "result")
@@ -123,6 +123,7 @@ model Edge {
 
   createdAt DateTime @default(now())
 
+  @@unique([workflowId, rfId])
   @@index([workflowId])
   @@index([sourceNodeId])
   @@index([targetNodeId])

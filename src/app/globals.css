@@ -2,35 +2,35 @@
 @plugin 'tailwindcss-animate';
 
 @theme {
-  --color-background: #0f1115;
-  --color-foreground: #f4f4f5;
+  --color-background: #ffffff;
+  --color-foreground: #09090b;
 
-  --color-card: #181a20;
-  --color-card-foreground: #f4f4f5;
+  --color-card: #ffffff;
+  --color-card-foreground: #09090b;
 
-  --color-popover: #181a20;
-  --color-popover-foreground: #f4f4f5;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #09090b;
 
-  --color-primary: #9333ea;
+  --color-primary: #7c3aed;
   --color-primary-foreground: #ffffff;
 
-  --color-secondary: #27272a;
-  --color-secondary-foreground: #fafafa;
+  --color-secondary: #f4f4f5;
+  --color-secondary-foreground: #18181b;
 
-  --color-muted: #27272a;
-  --color-muted-foreground: #a1a1aa;
+  --color-muted: #f4f4f5;
+  --color-muted-foreground: #71717a;
 
-  --color-accent: #27272a;
-  --color-accent-foreground: #fafafa;
+  --color-accent: #f4f4f5;
+  --color-accent-foreground: #18181b;
 
   --color-destructive: #ef4444;
   --color-destructive-foreground: #fafafa;
 
-  --color-border: #27272a;
-  --color-input: #27272a;
-  --color-ring: #9333ea;
+  --color-border: #e4e4e7;
+  --color-input: #e4e4e7;
+  --color-ring: #7c3aed;
 
-  --radius: 0.5rem;
+  --radius: 0.625rem;
 }
 
 @layer base {
@@ -39,39 +39,95 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
   }
 }
 
-/* React Flow custom styles */
+/* ── Scrollbar ───────────────────────────────────────── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #2a2c38; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: #3a3c4a; }
+
+/* ── React Flow ──────────────────────────────────────── */
 .react-flow__node {
-  @apply rounded-xl bg-card border border-border shadow-md transition-shadow;
+  @apply rounded-2xl;
+  filter: drop-shadow(0 4px 24px rgba(0,0,0,0.35));
 }
 
 .react-flow__handle {
-  @apply w-3 h-3 bg-muted border-2 border-border;
+  width: 10px !important;
+  height: 10px !important;
+  border: 2px solid white !important;
+  border-radius: 50% !important;
 }
 
 .react-flow__handle-valid {
-  @apply !bg-green-500;
+  background: #10b981 !important;
+  box-shadow: 0 0 0 3px rgba(16,185,129,0.3) !important;
 }
 
-/* 
-  Pulsating glow for active executing nodes
-  Using a purple glow to match the purple edges
-*/
+.react-flow__edge-path {
+  stroke-width: 2 !important;
+}
+
+.react-flow__background {
+  opacity: 0.35;
+}
+
+/* ── Node glow on run ────────────────────────────────── */
 @keyframes pulse-glow {
-  0% {
-    box-shadow: 0 0 0 0 rgba(147, 51, 234, 0.7), 0 0 10px 0 rgba(147, 51, 234, 0.4);
-  }
-  70% {
-    box-shadow: 0 0 0 10px rgba(147, 51, 234, 0), 0 0 20px 2px rgba(147, 51, 234, 0.2);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(147, 51, 234, 0), 0 0 10px 0 rgba(147, 51, 234, 0.4);
-  }
+  0%   { box-shadow: 0 0 0 0 rgba(124,58,237,0.8), 0 0 15px 0 rgba(124,58,237,0.3); }
+  70%  { box-shadow: 0 0 0 12px rgba(124,58,237,0), 0 0 25px 4px rgba(124,58,237,0.15); }
+  100% { box-shadow: 0 0 0 0 rgba(124,58,237,0), 0 0 15px 0 rgba(124,58,237,0.3); }
 }
 
 .node-running {
-  animation: pulse-glow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  border-color: rgba(147, 51, 234, 0.8) !important;
+  animation: pulse-glow 1.8s cubic-bezier(0.4,0,0.6,1) infinite;
+  border-color: rgba(124,58,237,0.9) !important;
+}
+
+/* ── Glass card ──────────────────────────────────────── */
+.glass {
+  background: rgba(17, 19, 24, 0.75);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(255,255,255,0.06);
+}
+
+/* ── Shimmer skeleton ────────────────────────────────── */
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shimmer {
+  background: linear-gradient(90deg, #1a1c24 25%, #22242e 50%, #1a1c24 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s infinite;
+}
+
+/* ── Gradient text ───────────────────────────────────── */
+.gradient-text {
+  background: linear-gradient(135deg, #a78bfa 0%, #7c3aed 50%, #6d28d9 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── Node body (light) ───────────────────────────────── */
+.node-body {
+  background: #ffffff;
+  border-radius: 16px;
+  border: 2px solid #f0f0f5;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+/* ── Canvas toolbar pill ─────────────────────────────── */
+.toolbar-pill {
+  background: rgba(255,255,255,0.97);
+  border: 1px solid rgba(0,0,0,0.06);
+  border-radius: 999px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.1), 0 1px 3px rgba(0,0,0,0.06);
+  backdrop-filter: blur(8px);
 }

@@ -5,6 +5,7 @@
  */
 
 import { prisma } from './prisma'
+import crypto from 'crypto'
 import { callGeminiWithRetry } from './geminiClient'
 import { reactFlowToPrismaType } from './nodeMapping'
 import type { NodeType } from './types'
@@ -114,6 +115,8 @@ async function runCropImageNode(
       throw new Error('No input image provided for Crop Image')
     }
 
+    console.log('[CropImage] imageUrl preview:', imageUrl.substring(0, 80), '| isDataUrl:', imageUrl.startsWith('data:'))
+
     const isDataUrl = imageUrl.startsWith('data:')
     
     const steps: Record<string, any> = {}
@@ -147,16 +150,31 @@ async function runCropImageNode(
       }
     }
 
+    const authSecret = process.env.TRANSLOADIT_AUTH_SECRET
+    if (!authSecret) throw new Error('Transloadit API secret not configured')
+
+    const date = new Date(Date.now() + 60 * 60 * 1000)
+    const pad = (n: number) => n.toString().padStart(2, '0')
+    const expires = `${date.getUTCFullYear()}/${pad(date.getUTCMonth() + 1)}/${pad(date.getUTCDate())} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}+00:00`
+
     const params = {
       auth: {
         key: authKey,
+        expires,
       },
       template_id: templateId,
       steps,
     }
 
+    const paramsJson = JSON.stringify(params)
+    const signature = crypto
+      .createHmac('sha1', authSecret)
+      .update(paramsJson)
+      .digest('hex')
+
     const formData = new FormData()
-    formData.append('params', JSON.stringify(params))
+    formData.append('params', paramsJson)
+    formData.append('signature', signature)
 
     if (isDataUrl) {
       const base64Data = imageUrl.split(',')[1]
@@ -166,14 +184,29 @@ async function runCropImageNode(
       formData.append('file', blob, 'image.jpg')
     }
 
+    console.log('[CropImage] Step 1: POSTing assembly to Transloadit...')
+    console.log('[CropImage] isDataUrl:', isDataUrl, '| steps:', JSON.stringify(Object.keys(steps)))
     const res = await fetch('https://api2.transloadit.com/assemblies', {
       method: 'POST',
       body: formData,
     })
+    console.log('[CropImage] Assembly response status:', res.status)
     const data = await res.json()
-    if (!data.assembly_ssl_url) throw new Error(data.error || 'Transloadit API failed to start assembly')
+    console.log('[CropImage] Assembly response:', JSON.stringify(data).substring(0, 300))
+    if (!data.assembly_ssl_url) {
+      console.error('[CropImage] No assembly_ssl_url. Error:', data.error, '| Full response:', JSON.stringify(data))
+      throw new Error(data.error || 'Transloadit API failed to start assembly')
+    }
+
+    console.log('[CropImage] Step 2: Polling assembly:', data.assembly_ssl_url)
 
     const croppedUrl = await pollTransloadit(data.assembly_ssl_url)
+
+    console.log('[executeWorkflow] Waiting mandatory 30 seconds delay...')
+    for (let i = 1; i <= 30; i++) {
+      console.log(`[executeWorkflow] Delay: ${i}s`)
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+    }
 
     const finishedAt = new Date()
     const nodeRunRecord = await prisma.nodeRun.findUnique({ where: { id: nodeRunId } })
