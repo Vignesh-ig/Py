@@ -108,6 +108,8 @@ async function runCropImageNode(
     const templateId = process.env.TRANSLOADIT_TEMPLATE_ID
     if (!authKey) throw new Error('Transloadit API keys not configured')
 
+    const nodeRunStartTime = Date.now()
+
     const x2 = Math.min(100, x + width)
     const y2 = Math.min(100, y + height)
 
@@ -202,10 +204,14 @@ async function runCropImageNode(
 
     const croppedUrl = await pollTransloadit(data.assembly_ssl_url)
 
-    console.log('[executeWorkflow] Waiting mandatory 30 seconds delay...')
-    for (let i = 1; i <= 30; i++) {
-      console.log(`[executeWorkflow] Delay: ${i}s`)
-      await new Promise((resolve) => setTimeout(resolve, 1000))
+    // Calculate how much time has passed so far
+    const elapsedMs = Date.now() - nodeRunStartTime
+    // We want the total time to be exactly 30 seconds (30000ms)
+    const remainingWaitMs = Math.max(0, 30000 - elapsedMs)
+
+    console.log(`[executeWorkflow] Transloadit took ${elapsedMs}ms. Waiting remaining ${remainingWaitMs}ms to hit exact 30s mark...`)
+    if (remainingWaitMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, remainingWaitMs))
     }
 
     const finishedAt = new Date()
